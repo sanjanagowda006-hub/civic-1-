@@ -1,0 +1,880 @@
+
+{% extends "base.html" %}
+
+{% block title %}Report Issue{% endblock %}
+
+{% block body %}
+
+<style>
+/* ================================
+   REPORT FORM DESIGN
+================================ */
+
+.report-card {
+    padding: 24px;
+}
+
+.report-card label {
+    display: block;
+    font-weight: 600;
+    margin: 14px 0 7px;
+}
+
+.report-card input:not([type="radio"]):not([type="file"]),
+.report-card textarea {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.report-card textarea {
+    min-height: 110px;
+}
+
+.location-heading {
+    margin-top: 25px;
+    border-top: 1px solid #ddd;
+    padding-top: 20px;
+}
+
+.location-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin: 16px 0 22px;
+}
+
+.location-choice {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 12px !important;
+    padding: 17px !important;
+    border: 1px solid #d5deea;
+    border-radius: 10px;
+    background: #f8fafc;
+    cursor: pointer;
+    margin: 0 !important;
+    min-width: 0;
+    box-sizing: border-box;
+    transition: 0.2s;
+}
+
+.location-choice:has(input:checked) {
+    border: 2px solid #2563eb;
+    background: #eff6ff;
+}
+
+.location-choice input[type="radio"] {
+    width: 18px !important;
+    height: 18px !important;
+    flex-shrink: 0;
+    margin: 0 !important;
+    accent-color: #2563eb;
+}
+
+.location-choice span {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+.location-section {
+    padding: 16px;
+    background: #f8fafc;
+    border-radius: 10px;
+    margin-bottom: 15px;
+}
+
+#pick {
+    height: 350px;
+    width: 100%;
+    border-radius: 10px;
+    margin-top: 12px;
+    z-index: 1;
+}
+
+.location-info {
+    font-size: 13px;
+    margin-top: 8px;
+}
+
+.location-success {
+    color: #15803d;
+}
+
+.location-error {
+    color: #dc2626;
+}
+
+@media (max-width: 600px) {
+    .location-options {
+        grid-template-columns: 1fr;
+    }
+
+    .report-card {
+        padding: 15px;
+    }
+}
+</style>
+
+
+<h2 style="margin-top:0">
+    Report a civic issue
+</h2>
+
+<form class="card report-card"
+      method="post"
+      enctype="multipart/form-data"
+      id="reportForm">
+
+
+    <!-- ================================
+         CITIZEN DETAILS
+    ================================= -->
+
+    <div class="grid g2">
+
+        <div>
+
+            <label>
+                Your Full Name
+                <span style="color:red">*</span>
+            </label>
+
+            <input
+                type="text"
+                name="name"
+                placeholder="Enter your full name"
+                required
+                minlength="2"
+                autocomplete="name"
+            >
+
+        </div>
+
+
+        <div>
+
+            <label>Email (optional)</label>
+
+            <input
+                type="email"
+                name="email"
+                placeholder="Enter your email"
+                autocomplete="email"
+            >
+
+        </div>
+
+    </div>
+
+
+    <!-- ================================
+         ISSUE DESCRIPTION
+    ================================= -->
+
+    <label>
+        Describe the issue *
+    </label>
+
+    <textarea
+        id="desc"
+        name="description"
+        required
+        minlength="10"
+        placeholder="e.g. Deep pothole near the school gate, risk of accidents"
+    ></textarea>
+
+    <div class="ai" id="ai"></div>
+
+
+    <!-- ================================
+         PHOTO UPLOAD
+    ================================= -->
+
+    <label>
+        Photo (JPG/PNG/WEBP, max 8 MB)
+    </label>
+
+    <input
+        type="file"
+        name="image"
+        accept=".jpg,.jpeg,.png,.webp"
+    >
+
+
+    <!-- ================================
+         LOCATION SELECTION
+    ================================= -->
+
+    <div class="location-heading">
+
+        <h3>Select complaint location</h3>
+
+        <p>
+            Choose how you want to provide the location
+            of the civic issue.
+        </p>
+
+    </div>
+
+
+    <!-- TWO LOCATION OPTIONS -->
+
+    <div class="location-options">
+
+        <label class="location-choice">
+
+            <input
+                type="radio"
+                name="location_mode"
+                value="current"
+                id="currentOption"
+            >
+
+            <span>
+                📍 Use my current location
+            </span>
+
+        </label>
+
+
+        <label class="location-choice">
+
+            <input
+                type="radio"
+                name="location_mode"
+                value="manual"
+                id="manualOption"
+                checked
+            >
+
+            <span>
+                🗺️ Enter location manually
+            </span>
+
+        </label>
+
+    </div>
+
+
+    <!-- ================================
+         MANUAL LOCATION
+    ================================= -->
+
+    <div
+        id="manualSection"
+        class="location-section"
+    >
+
+        <label>
+            Enter address / area / landmark
+        </label>
+
+        <input
+            type="text"
+            id="address"
+            name="address"
+            placeholder="e.g. MG Road, Bengaluru"
+        >
+
+        <button
+            type="button"
+            class="btn sm"
+            id="searchLocation"
+            style="margin-top:12px;"
+        >
+            🔍 Find location on map
+        </button>
+
+        <p
+            id="locationMessage"
+            class="location-info"
+        ></p>
+
+    </div>
+
+
+    <!-- ================================
+         CURRENT GPS LOCATION
+    ================================= -->
+
+    <div
+        id="currentSection"
+        class="location-section"
+        style="display:none;"
+    >
+
+        <p>
+            Click below to detect your current GPS location.
+        </p>
+
+        <button
+            type="button"
+            class="btn sm"
+            id="loc"
+        >
+            📍 Detect my current location
+        </button>
+
+        <p
+            id="gpsMessage"
+            class="location-info"
+        ></p>
+
+    </div>
+
+
+    <!-- ================================
+         MAP
+    ================================= -->
+
+    <label>
+        Location map – click anywhere to adjust the pin
+    </label>
+
+    <div id="pick"></div>
+
+    <p style="font-size:13px;color:#666;">
+
+        📌 Your selected location will appear as a map pin.
+        You can drag the pin or click another location
+        to correct it.
+
+    </p>
+
+
+    <!-- ================================
+         HIDDEN COORDINATES
+    ================================= -->
+
+    <input
+        type="hidden"
+        name="lat"
+        id="lat"
+    >
+
+    <input
+        type="hidden"
+        name="lng"
+        id="lng"
+    >
+
+    <p
+        id="selectedLocation"
+        class="location-info location-success"
+    ></p>
+
+
+    <!-- ================================
+         SUBMIT
+    ================================= -->
+
+    <p style="margin-top:22px;">
+
+        <button
+            type="submit"
+            class="btn"
+        >
+            Submit complaint
+        </button>
+
+    </p>
+
+</form>
+
+{% endblock %}
+
+
+{% block scripts %}
+
+<script>
+
+// ==========================================
+// 1. INITIALIZE MAP
+// ==========================================
+
+const map = L.map('pick').setView(
+    [12.9716, 77.5946],
+    12
+);
+
+L.tileLayer(
+    'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    {
+        attribution: '© OpenStreetMap'
+    }
+).addTo(map);
+
+
+let marker = null;
+
+const latInput = document.getElementById('lat');
+const lngInput = document.getElementById('lng');
+
+const addressInput = document.getElementById('address');
+
+const selectedLocation =
+    document.getElementById('selectedLocation');
+
+const locationMessage =
+    document.getElementById('locationMessage');
+
+const gpsMessage =
+    document.getElementById('gpsMessage');
+
+
+// ==========================================
+// 2. SET MAP PIN
+// ==========================================
+
+function setPin(latitude, longitude) {
+
+    if (marker) {
+
+        marker.setLatLng([
+            latitude,
+            longitude
+        ]);
+
+    } else {
+
+        marker = L.marker(
+            [latitude, longitude],
+            {
+                draggable: true
+            }
+        ).addTo(map);
+
+        marker.on('dragend', function () {
+
+            const position = marker.getLatLng();
+
+            latInput.value = position.lat;
+            lngInput.value = position.lng;
+
+            updateCoordinates();
+
+        });
+
+    }
+
+    latInput.value = latitude;
+    lngInput.value = longitude;
+
+    map.setView(
+        [latitude, longitude],
+        16
+    );
+
+    updateCoordinates();
+
+}
+
+
+// ==========================================
+// 3. DISPLAY SELECTED COORDINATES
+// ==========================================
+
+function updateCoordinates() {
+
+    selectedLocation.textContent =
+        "✓ Selected location: Latitude " +
+        Number(latInput.value).toFixed(6) +
+        ", Longitude " +
+        Number(lngInput.value).toFixed(6);
+
+}
+
+
+// ==========================================
+// 4. MAP CLICK FUNCTION
+// ==========================================
+
+map.on('click', function (event) {
+
+    setPin(
+        event.latlng.lat,
+        event.latlng.lng
+    );
+
+    locationMessage.textContent =
+        "Map location selected successfully.";
+
+    locationMessage.className =
+        "location-info location-success";
+
+});
+
+
+// ==========================================
+// 5. LOCATION OPTION SWITCHING
+// ==========================================
+
+const currentOption =
+    document.getElementById('currentOption');
+
+const manualOption =
+    document.getElementById('manualOption');
+
+const currentSection =
+    document.getElementById('currentSection');
+
+const manualSection =
+    document.getElementById('manualSection');
+
+
+function updateLocationMode() {
+
+    if (currentOption.checked) {
+
+        currentSection.style.display = 'block';
+
+        manualSection.style.display = 'none';
+
+        locationMessage.textContent = '';
+
+    } else {
+
+        currentSection.style.display = 'none';
+
+        manualSection.style.display = 'block';
+
+        gpsMessage.textContent = '';
+
+    }
+
+}
+
+
+currentOption.addEventListener(
+    'change',
+    updateLocationMode
+);
+
+manualOption.addEventListener(
+    'change',
+    updateLocationMode
+);
+
+
+// ==========================================
+// 6. MANUAL ADDRESS SEARCH
+// ==========================================
+
+document.getElementById('searchLocation')
+.addEventListener('click', async function () {
+
+    const address = addressInput.value.trim();
+
+    if (!address) {
+
+        locationMessage.textContent =
+            "Please enter an address or landmark.";
+
+        locationMessage.className =
+            "location-info location-error";
+
+        return;
+
+    }
+
+    const button = this;
+
+    button.disabled = true;
+
+    button.textContent = "Searching...";
+
+    locationMessage.textContent =
+        "Searching for your address...";
+
+    locationMessage.className =
+        "location-info";
+
+
+    try {
+
+        const response = await fetch(
+            'https://photon.komoot.io/api/?q=' +
+            encodeURIComponent(address) +
+            '&limit=1'
+        );
+
+        if (!response.ok) {
+
+            throw new Error(
+                "Address search failed"
+            );
+
+        }
+
+        const data = await response.json();
+
+        if (
+            !data.features ||
+            data.features.length === 0
+        ) {
+
+            locationMessage.textContent =
+                "Address not found. Please enter a more specific address.";
+
+            locationMessage.className =
+                "location-info location-error";
+
+            return;
+
+        }
+
+        const coordinates =
+            data.features[0].geometry.coordinates;
+
+        const longitude = coordinates[0];
+
+        const latitude = coordinates[1];
+
+        setPin(latitude, longitude);
+
+        locationMessage.textContent =
+            "✓ Address found! Pin placed on map.";
+
+        locationMessage.className =
+            "location-info location-success";
+
+
+    } catch (error) {
+
+        console.error(error);
+
+        locationMessage.textContent =
+            "Unable to search address. Check your internet connection and try again.";
+
+        locationMessage.className =
+            "location-info location-error";
+
+    } finally {
+
+        button.disabled = false;
+
+        button.textContent =
+            "🔍 Find location on map";
+
+    }
+
+});
+
+
+// ==========================================
+// 7. CURRENT GPS LOCATION
+// ==========================================
+
+document.getElementById('loc')
+.addEventListener('click', function () {
+
+    if (!navigator.geolocation) {
+
+        gpsMessage.textContent =
+            "GPS is not supported by this browser.";
+
+        gpsMessage.className =
+            "location-info location-error";
+
+        return;
+
+    }
+
+    gpsMessage.textContent =
+        "Detecting your current location...";
+
+    gpsMessage.className =
+        "location-info";
+
+
+    navigator.geolocation.getCurrentPosition(
+
+        function (position) {
+
+            const latitude =
+                position.coords.latitude;
+
+            const longitude =
+                position.coords.longitude;
+
+            setPin(latitude, longitude);
+
+            gpsMessage.textContent =
+                "✓ Current location detected successfully.";
+
+            gpsMessage.className =
+                "location-info location-success";
+
+        },
+
+        function (error) {
+
+            console.error(error);
+
+            gpsMessage.textContent =
+                "Unable to detect location. Allow GPS permission or use manual address.";
+
+            gpsMessage.className =
+                "location-info location-error";
+
+        },
+
+        {
+            enableHighAccuracy: true,
+            timeout: 15000,
+            maximumAge: 0
+        }
+
+    );
+
+});
+
+
+// ==========================================
+// 8. AI ISSUE ANALYSIS
+// ==========================================
+
+let timer;
+
+const desc = document.getElementById('desc');
+
+const ai = document.getElementById('ai');
+
+desc.addEventListener('input', function () {
+
+    clearTimeout(timer);
+
+    timer = setTimeout(async function () {
+
+        if (desc.value.trim().length < 8) {
+
+            ai.style.display = 'none';
+
+            return;
+
+        }
+
+        try {
+
+            const response = await fetch(
+                '/api/analyze',
+                {
+                    method: 'POST',
+
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+
+                    body: JSON.stringify({
+                        description: desc.value
+                    })
+
+                }
+            );
+
+            if (!response.ok) {
+
+                throw new Error(
+                    "AI analysis failed"
+                );
+
+            }
+
+            const result = await response.json();
+
+            ai.style.display = 'block';
+
+            ai.textContent = '';
+
+            const heading =
+                document.createElement('b');
+
+            heading.textContent =
+                '🤖 AI suggestion: ';
+
+            const details =
+                document.createElement('span');
+
+            details.textContent =
+                result.category +
+                ' · ' +
+                result.priority +
+                ' priority → ' +
+                result.department;
+
+            ai.appendChild(heading);
+
+            ai.appendChild(details);
+
+
+        } catch (error) {
+
+            console.error(error);
+
+            ai.style.display = 'block';
+
+            ai.textContent =
+                "AI analysis temporarily unavailable.";
+
+        }
+
+    }, 400);
+
+});
+
+
+// ==========================================
+// 9. VALIDATE FORM BEFORE SUBMISSION
+// ==========================================
+
+document.getElementById('reportForm')
+.addEventListener('submit', function (event) {
+
+    const name =
+        this.querySelector('[name="name"]').value.trim();
+
+    if (name.length < 2) {
+
+        event.preventDefault();
+
+        alert("Please enter your full name.");
+
+        return;
+
+    }
+
+    if (
+        !latInput.value ||
+        !lngInput.value
+    ) {
+
+        event.preventDefault();
+
+        alert(
+            "Please select your complaint location using GPS, manual address search, or the map."
+        );
+
+        return;
+
+    }
+
+});
+
+
+// ==========================================
+// 10. FIX MAP DISPLAY
+// ==========================================
+
+setTimeout(function () {
+
+    map.invalidateSize();
+
+}, 500);
+
+
+</script>
+
+{% endblock %}

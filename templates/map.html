@@ -1,0 +1,234 @@
+
+{% extends "base.html" %}
+
+{% block title %}Live Issue Map{% endblock %}
+
+{% block body %}
+
+<style>
+    #bigmap {
+        height: 600px;
+        width: 100%;
+        border-radius: 12px;
+        border: 1px solid #ddd;
+        z-index: 1;
+    }
+
+    .map-legend {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 18px;
+        margin: 15px 0;
+        font-weight: 600;
+    }
+
+    .legend-item {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+    }
+
+    .legend-dot {
+        width: 13px;
+        height: 13px;
+        border-radius: 50%;
+        display: inline-block;
+    }
+
+    .issue-pin {
+        width: 23px;
+        height: 23px;
+        border: 3px solid white;
+        border-radius: 50% 50% 50% 0;
+        transform: rotate(-45deg);
+        box-shadow: 0 2px 6px #555;
+    }
+
+    .issue-pin-inner {
+        width: 7px;
+        height: 7px;
+        background: white;
+        border-radius: 50%;
+        position: absolute;
+        top: 5px;
+        left: 5px;
+    }
+
+    .map-info {
+        margin: 12px 0;
+        color: #555;
+    }
+</style>
+
+<h2 style="margin-top:0">Live Issue Map</h2>
+
+<p class="map-info" id="map-message">
+    Loading reported civic issues...
+</p>
+
+<div id="bigmap"></div>
+
+<div class="map-legend">
+    <span class="legend-item">
+        <span class="legend-dot" style="background:#d93025"></span>
+        High Priority
+    </span>
+
+    <span class="legend-item">
+        <span class="legend-dot" style="background:#e8a200"></span>
+        Medium Priority
+    </span>
+
+    <span class="legend-item">
+        <span class="legend-dot" style="background:#1e8e3e"></span>
+        Low Priority
+    </span>
+
+    <span class="legend-item">
+        <span class="legend-dot" style="background:#888"></span>
+        Resolved
+    </span>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+
+<script>
+const map = L.map('bigmap').setView([12.9716, 77.5946], 12);
+
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap contributors',
+    maxZoom: 19
+}).addTo(map);
+
+const colors = {
+    High: '#d93025',
+    Medium: '#e8a200',
+    Low: '#1e8e3e'
+};
+
+const bounds = [];
+const counts = {
+    High: 0,
+    Medium: 0,
+    Low: 0,
+    Resolved: 0
+};
+
+function createPin(color) {
+    return L.divIcon({
+        className: '',
+        html: `
+            <div class="issue-pin"
+                 style="background:${color}; position:relative;">
+                <div class="issue-pin-inner"></div>
+            </div>
+        `,
+        iconSize: [23, 23],
+        iconAnchor: [11, 23],
+        popupAnchor: [0, -22]
+    });
+}
+
+fetch('/api/complaints')
+    .then(response => {
+        if (!response.ok) {
+            throw new Error('Unable to load complaints');
+        }
+        return response.json();
+    })
+    .then(data => {
+
+        if (!Array.isArray(data)) {
+            throw new Error('Invalid complaint data');
+        }
+
+        let displayed = 0;
+
+        data.forEach(c => {
+
+            const lat = Number(c.lat);
+            const lng = Number(c.lng);
+
+            // Ignore complaints without valid GPS coordinates
+            if (
+                c.lat === null || c.lat === undefined ||
+                c.lng === null || c.lng === undefined ||
+                c.lat === '' || c.lng === '' ||
+                !Number.isFinite(lat) ||
+                !Number.isFinite(lng) ||
+                lat < -90 || lat > 90 ||
+                lng < -180 || lng > 180
+            ) {
+                return;
+            }
+
+            const status = c.status || 'Pending';
+            const priority = c.priority || 'Low';
+
+            const color = status === 'Resolved'
+                ? '#888888'
+                : (colors[priority] || '#1e8e3e');
+
+            if (status === 'Resolved') {
+                counts.Resolved++;
+            } else if (counts[priority] !== undefined) {
+                counts[priority]++;
+            }
+
+            const marker = L.marker([lat, lng], {
+                icon: createPin(color)
+            }).addTo(map);
+
+            // Safely create popup content
+            const popup = document.createElement('div');
+
+            const heading = document.createElement('strong');
+            heading.textContent = c.category || 'Civic Issue';
+            popup.appendChild(heading);
+
+            const details = document.createElement('p');
+            details.textContent =
+                'Priority: ' + priority +
+                ' | Status: ' + status;
+            popup.appendChild(details);
+
+            if (c.code) {
+                const link = document.createElement('a');
+                link.href = '/track/' + encodeURIComponent(c.code);
+                link.textContent = 'Track Complaint';
+                popup.appendChild(link);
+            }
+
+            marker.bindPopup(popup);
+
+            bounds.push([lat, lng]);
+            displayed++;
+        });
+
+        if (bounds.length > 0) {
+            map.fitBounds(bounds, {
+                padding: [40, 40],
+                maxZoom: 15
+            });
+        }
+
+        document.getElementById('map-message').textContent =
+            displayed + ' civic issues displayed on the map. ' +
+            'High: ' + counts.High +
+            ' | Medium: ' + counts.Medium +
+            ' | Low: ' + counts.Low +
+            ' | Resolved: ' + counts.Resolved;
+
+    })
+    .catch(error => {
+        console.error('Map error:', error);
+
+        document.getElementById('map-message').textContent =
+            'Unable to load complaints. Please check the API and try again.';
+    });
+
+</script>
+
+{% endblock %}
