@@ -1,3 +1,4 @@
 Flask>=3.0
 # Optional (image analysis hint): opencv-python-headless
 gunicorn
+streamlit
