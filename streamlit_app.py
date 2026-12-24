@@ -1,16 +1,7 @@
 import streamlit as st
 
-st.set_page_config(
-    page_title="CivicAI",
-    page_icon="🏙️",
-    layout="wide"
-)
+st.set_page_config(page_title="CivicAI", page_icon="🏙️")
 
-st.title("🏙️ CivicAI – Smart Civic Issue Management")
-
-st.success("CivicAI Frontend is Working!")
-
-st.iframe(
-    "https://civic-1-naq6.onrender.com/",
-    height=1200,
-)
+st.title("🏙️ CivicAI")
+st.success("Frontend is working!")
+st.write("Welcome to the CivicAI Smart Civic Issue Management System.")
