@@ -10,8 +10,7 @@ st.title("🏙️ CivicAI – Smart Civic Issue Management")
 
 st.success("CivicAI Frontend is Working!")
 
-st.components.v1.iframe(
+st.iframe(
     "https://civic-1-naq6.onrender.com/",
     height=1200,
-    scrolling=True
 )
